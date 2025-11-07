@@ -8,12 +8,20 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AppSidebar } from "@/components/AppSidebar";
 import Dashboard from "@/pages/Dashboard";
+import Orders from "@/pages/Orders";
+import Services from "@/pages/Services";
+import EventLogs from "@/pages/EventLogs";
+import Settings from "@/pages/Settings";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/orders" component={Orders} />
+      <Route path="/services" component={Services} />
+      <Route path="/logs" component={EventLogs} />
+      <Route path="/settings" component={Settings} />
       <Route component={NotFound} />
     </Switch>
   );
