@@ -1,83 +1,51 @@
+import { useState } from "react";
 import { EventLogViewer, type EventLog } from "@/components/EventLogViewer";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
-
-//todo: remove mock functionality
-const mockEvents: EventLog[] = [
-  {
-    id: "1",
-    timestamp: "14:32:45",
-    service: "OrderService",
-    eventType: "ORDER_CREATED",
-    message: "Order ORD-2024-005 created for Alice Johnson",
-    level: "info",
-  },
-  {
-    id: "2",
-    timestamp: "14:32:46",
-    service: "InventoryService",
-    eventType: "INVENTORY_CHECK",
-    message: "Checking inventory for 3 items in order ORD-2024-005",
-    level: "info",
-  },
-  {
-    id: "3",
-    timestamp: "14:32:47",
-    service: "InventoryService",
-    eventType: "INVENTORY_CONFIRMED",
-    message: "All items available for order ORD-2024-005",
-    level: "success",
-  },
-  {
-    id: "4",
-    timestamp: "14:32:48",
-    service: "PaymentService",
-    eventType: "PAYMENT_PROCESSING",
-    message: "Processing payment of $249.99 for order ORD-2024-005",
-    level: "info",
-  },
-  {
-    id: "5",
-    timestamp: "14:32:50",
-    service: "PaymentService",
-    eventType: "PAYMENT_CONFIRMED",
-    message: "Payment successful for order ORD-2024-005",
-    level: "success",
-  },
-  {
-    id: "6",
-    timestamp: "14:32:51",
-    service: "NotificationService",
-    eventType: "NOTIFICATION_SENT",
-    message: "Order confirmation sent to customer Alice Johnson",
-    level: "success",
-  },
-  {
-    id: "7",
-    timestamp: "14:29:12",
-    service: "OrderService",
-    eventType: "ORDER_CREATED",
-    message: "Order ORD-2024-004 created for Bob Smith",
-    level: "info",
-  },
-  {
-    id: "8",
-    timestamp: "14:29:13",
-    service: "InventoryService",
-    eventType: "INVENTORY_CHECK",
-    message: "Checking inventory for 1 items in order ORD-2024-004",
-    level: "info",
-  },
-];
+import { useWebSocket } from "@/hooks/useWebSocket";
 
 export default function EventLogs() {
+  const { events, connected } = useWebSocket();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const formatEventTimestamp = (timestamp: Date | string): string => {
+    const date = new Date(timestamp);
+    return date.toLocaleTimeString("en-US", { hour12: false });
+  };
+
+  const formattedEvents: EventLog[] = events.map((event) => ({
+    id: event.id,
+    timestamp: formatEventTimestamp(event.timestamp),
+    service: event.service,
+    eventType: event.eventType,
+    message: event.message,
+    level: event.level as "info" | "warning" | "error" | "success",
+  }));
+
+  const filteredEvents = searchQuery
+    ? formattedEvents.filter(
+        (event) =>
+          event.message.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          event.service.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          event.eventType.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : formattedEvents;
+
   return (
     <div className="p-8 space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold mb-2">Event Logs</h1>
-        <p className="text-muted-foreground">
-          Real-time event stream across all microservices
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold mb-2">Event Logs</h1>
+          <p className="text-muted-foreground">
+            Real-time event stream across all microservices
+          </p>
+        </div>
+        {connected && (
+          <span className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full bg-green-600 dark:bg-green-400 animate-pulse"></span>
+            Live
+          </span>
+        )}
       </div>
 
       <div className="relative">
@@ -85,11 +53,20 @@ export default function EventLogs() {
         <Input
           placeholder="Search events..."
           className="pl-9"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
           data-testid="input-search-events"
         />
       </div>
 
-      <EventLogViewer events={mockEvents} maxHeight="600px" />
+      {filteredEvents.length === 0 && searchQuery && (
+        <div className="text-center py-12 text-muted-foreground">
+          <Search className="h-12 w-12 mx-auto mb-3 opacity-50" />
+          <p>No events found matching "{searchQuery}"</p>
+        </div>
+      )}
+
+      <EventLogViewer events={filteredEvents} maxHeight="600px" />
     </div>
   );
 }
