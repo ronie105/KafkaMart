@@ -10,7 +10,7 @@ interface OrderFormProps {
     customerName: string;
     items: number;
     total: number;
-  }) => void;
+  }) => void | Promise<void>;
 }
 
 export function OrderForm({ onSubmit }: OrderFormProps) {
@@ -18,17 +18,24 @@ export function OrderForm({ onSubmit }: OrderFormProps) {
   const [items, setItems] = useState("");
   const [total, setTotal] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (customerName && items && total) {
-      onSubmit({
-        customerName,
-        items: parseInt(items),
-        total: parseFloat(total),
-      });
-      setCustomerName("");
-      setItems("");
-      setTotal("");
+    if (customerName && items && total && !isSubmitting) {
+      setIsSubmitting(true);
+      try {
+        await onSubmit({
+          customerName,
+          items: parseInt(items),
+          total: parseFloat(total),
+        });
+        setCustomerName("");
+        setItems("");
+        setTotal("");
+      } finally {
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -85,9 +92,14 @@ export function OrderForm({ onSubmit }: OrderFormProps) {
           </div>
         </div>
 
-        <Button type="submit" className="w-full gap-2" data-testid="button-create-order">
+        <Button 
+          type="submit" 
+          className="w-full gap-2" 
+          disabled={isSubmitting}
+          data-testid="button-create-order"
+        >
           <Plus className="h-4 w-4" />
-          Create Order
+          {isSubmitting ? "Creating..." : "Create Order"}
         </Button>
       </form>
     </Card>
