@@ -87,6 +87,9 @@ export default {
         serif: ["var(--font-serif)"],
         mono: ["var(--font-mono)"],
       },
+      letterSpacing: {
+        wide: "var(--tracking-normal)",
+      },
       keyframes: {
         "accordion-down": {
           from: { height: "0" },
